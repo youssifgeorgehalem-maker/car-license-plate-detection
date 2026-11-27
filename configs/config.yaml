@@ -1,0 +1,18 @@
+# Project configuration
+
+project:
+  name: "Car License Plate Detection"
+
+dataset:
+  images_dir: "data/images"
+  annotations_dir: "data/annotations"
+  split_file: "dataset_split.json"
+  random_seed: 42
+
+evaluation:
+  primary_metric: "IoU"
+  iou_threshold: 0.5
+
+baselines:
+  global_threshold: 127
+  otsu_opening_kernel: 3
