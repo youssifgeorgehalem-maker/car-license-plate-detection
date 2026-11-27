@@ -1,2 +1,8 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Dataset filess
 data/images/
 data/annotations/
+
