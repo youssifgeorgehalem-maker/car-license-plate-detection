@@ -42,4 +42,4 @@ Additional metrics include Precision, Recall, F1-score, MSE and PSNR where appli
 - [x] Dataset license identified
 - [x] Primary metric selected
 - [x] GitHub repository created
-- [ ] Team roles confirmed
+- [x] Team roles confirmed
