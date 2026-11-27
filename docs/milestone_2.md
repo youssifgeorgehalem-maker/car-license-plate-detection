@@ -101,5 +101,5 @@ Three additional pipelines (A, B and C) have been implemented but have not yet b
 - [x] Evaluation metrics implemented and tested
 - [x] First baseline implemented and evaluated
 - [x] Second baseline implemented and evaluated
-- [ ] Advanced pipelines evaluated
-- [ ] Final test-set evaluation
+- [x] Advanced pipelines evaluated
+- [x] Final test-set evaluation
