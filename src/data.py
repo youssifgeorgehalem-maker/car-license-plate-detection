@@ -2,6 +2,7 @@
 import os
 import cv2
 import json
+import numpy as np
 import xml.etree.ElementTree as ET
 
 
@@ -83,3 +84,32 @@ def get_dataset_records(image_names, images_dir, annotations_dir):
         records.append(record)
 
     return records
+
+
+def add_controlled_noise(image, noise_type="gaussian", level=0.05, seed=42):
+    """
+    Apply controlled noise to an image with a fixed random seed.
+
+    Supported noise_type: 'gaussian', 'salt_and_pepper', 'speckle', 'poisson'.
+    """
+    rng = np.random.default_rng(seed)
+    img = image.astype(np.float64)
+
+    if noise_type == "gaussian":
+        sigma = level * 255.0
+        noisy = img + rng.normal(0.0, sigma, img.shape)
+    elif noise_type == "salt_and_pepper":
+        noisy = img.copy()
+        prob = level
+        rand_vals = rng.random(img.shape[:2])
+        noisy[rand_vals < (prob / 2.0)] = 0.0
+        noisy[rand_vals > 1.0 - (prob / 2.0)] = 255.0
+    elif noise_type == "speckle":
+        noisy = img + img * rng.normal(0.0, level, img.shape)
+    elif noise_type == "poisson":
+        scale = max(1.0, 255.0 * (1.0 - level))
+        noisy = rng.poisson(np.clip(img, 0, 255) / 255.0 * scale) / scale * 255.0
+    else:
+        raise ValueError(f"Unsupported noise type: {noise_type}")
+
+    return np.clip(noisy, 0, 255).astype(np.uint8)

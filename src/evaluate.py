@@ -1,6 +1,9 @@
 
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.metrics import calculate_iou
 
@@ -150,6 +153,16 @@ def calculate_detection_summary(results):
 
 def save_results(results, output_path):
     """Save per-image evaluation results as JSON."""
+    import numpy as np
+
+    def _json_default(obj):
+        if isinstance(obj, np.integer):
+            return int(obj)
+        if isinstance(obj, np.floating):
+            return float(obj)
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
     output_directory = os.path.dirname(output_path)
 
@@ -157,4 +170,47 @@ def save_results(results, output_path):
         os.makedirs(output_directory, exist_ok=True)
 
     with open(output_path, "w") as file:
-        json.dump(results, file, indent=4)
+        json.dump(results, file, indent=4, default=_json_default)
+
+
+def get_worst_cases(results, n=20):
+    """Return the n worst-performing images sorted by average IoU ascending."""
+    def _avg_iou(res):
+        n_gt = max(1, len(res["ground_truth_boxes"]))
+        return res["iou_sum"] / n_gt
+
+    return sorted(results, key=_avg_iou)[:n]
+
+
+def evaluate_noise_robustness(
+    records,
+    detector,
+    noise_type="gaussian",
+    levels=(0.02, 0.05, 0.10),
+    seeds=(1, 2, 3),
+    iou_threshold=0.5
+):
+    """Evaluate detector across noise levels and seeds, returning mean +/- std IoU."""
+    import numpy as np
+    from src.data import add_controlled_noise
+
+    summary = {}
+    for level in levels:
+        ious = []
+        for seed in seeds:
+            noisy_records = [
+                {
+                    "image_name": r["image_name"],
+                    "image": add_controlled_noise(r["image"], noise_type, level, seed),
+                    "boxes": r["boxes"],
+                }
+                for r in records
+            ]
+            res = evaluate_dataset(noisy_records, detector, iou_threshold)
+            ious.append(calculate_mean_iou(res))
+        summary[level] = {
+            "mean_iou": float(np.mean(ious)),
+            "std_iou": float(np.std(ious)),
+            "runs": ious,
+        }
+    return summary
