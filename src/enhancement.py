@@ -1,15 +1,3 @@
-"""
-Image enhancement operations for the CSE281 car license plate project.
-
-All functions accept a grayscale uint8 image unless explicitly documented.
-NumPy implementations are included for core operations so they can be
-checked against OpenCV during the project experiments.
-"""
-
-import cv2
-import numpy as np
-
-
 def _as_gray_uint8(image):
     """Return a grayscale uint8 image from a grayscale or BGR input."""
     if image is None:
