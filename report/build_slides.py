@@ -146,6 +146,7 @@ story += slide(
     B("Sobel-x 0.320 ≫ full Sobel 0.057 &gt; LoG 0.038 · Otsu ≫ global/adaptive on edges"),
     B("Closing width 17 optimal (9 under-merges, 25 over-merges) · rect &gt; ellipse · blur 5 best"),
     B("Scored ranking: F1 0.320 → 0.399; ranking failures on dev 58 → 33 images"),
+    B("New dev-only test: pooled 9×3/17×5/25×7 scales regressed validation F1 0.341 → 0.310 and ran ~2× slower; original C retained"),
 )
 
 # 8 results (Youssef)

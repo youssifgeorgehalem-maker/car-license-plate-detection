@@ -41,6 +41,7 @@ from src.morphology import (
     morphological_opening,
     rank_plate_candidates,
 )
+from src.metrics import calculate_iou
 from src.segmentation import (
     apply_threshold,
     edge_map,
@@ -285,6 +286,110 @@ def pipeline_c(image):
     return pipeline_c_stages(image)["boxes"]
 
 
+def _suppress_overlapping_candidates(candidates, iou_threshold):
+    """Keep the highest-scoring candidate from each overlapping group."""
+
+    kept = []
+    for candidate in sorted(candidates, key=lambda item: item["score"],
+                            reverse=True):
+        if all(calculate_iou(candidate["box"], selected["box"])
+               <= iou_threshold for selected in kept):
+            kept.append(candidate)
+    return kept
+
+
+def pipeline_c_multiscale_stages(
+    image, config=None, closing_widths=(9, 17, 25), nms_iou=0.5
+):
+    """Experimental Pipeline C variant pooling candidates across SE scales.
+
+    The grayscale, smoothing, edge, and threshold stages run once. Closing
+    then uses proportional rectangular SEs (9x3, 17x5, 25x7 by default).
+    Candidates from every scale are scored together and overlapping boxes
+    are suppressed before applying the configured top-k.
+    """
+
+    if config is None:
+        config = load_final_config()
+    if not closing_widths or any(width < 3 or width % 2 == 0
+                                 for width in closing_widths):
+        raise ValueError("closing_widths must contain positive odd widths >= 3")
+    if not 0.0 <= nms_iou <= 1.0:
+        raise ValueError("nms_iou must be between 0 and 1")
+
+    gray = _prepare_image(image)
+    smoothed = gray
+    if config["blur"] > 0:
+        size = config["blur"]
+        smoothed = cv2.GaussianBlur(gray, (size, size), 0)
+    edges = edge_map(smoothed, config["edge"])
+    binary = apply_threshold(
+        edges,
+        config["threshold"],
+        config["fixed_value"],
+        config["block_size"],
+        config["c_value"],
+    )
+
+    refined_scales = []
+    all_candidates = []
+    for width in closing_widths:
+        height = max(3, (width // 4) | 1)
+        refined = morphological_opening(
+            morphological_closing(binary, (width, height), config["se_shape"]),
+            config["open_size"],
+            "rect",
+        )
+        if config["fill_holes"]:
+            refined = fill_holes(refined)
+        refined_scales.append(refined)
+
+        components = extract_connected_components(refined)
+        candidates = filter_plate_candidates(
+            components, gray.shape, return_components=True
+        )
+        if config["ranking"] == "score":
+            ranked = rank_plate_candidates(
+                candidates,
+                edge_map=edges,
+                target_aspect=config["target_aspect"],
+                aspect_sigma=config["aspect_sigma"],
+                edge_weight=config["edge_weight"],
+            )
+        else:
+            ranked = [
+                dict(candidate)
+                for candidate in sorted(candidates,
+                                        key=lambda item: item["area"],
+                                        reverse=True)
+            ]
+            for candidate in ranked:
+                candidate["score"] = float(candidate["area"])
+        for candidate in ranked:
+            candidate["scale_width"] = width
+        all_candidates.extend(ranked)
+
+    candidates = _suppress_overlapping_candidates(all_candidates, nms_iou)
+    top_k = config["top_k"]
+    selected = candidates[:top_k] if top_k > 0 else candidates
+    return {
+        "gray": gray,
+        "smoothed": smoothed,
+        "edges": edges,
+        "binary": binary,
+        "refined": np.maximum.reduce(refined_scales),
+        "refined_scales": refined_scales,
+        "candidates": candidates,
+        "boxes": [candidate["box"] for candidate in selected],
+    }
+
+
+def pipeline_c_multiscale(image):
+    """Return boxes from the experimental multi-scale Pipeline C variant."""
+
+    return pipeline_c_multiscale_stages(image)["boxes"]
+
+
 def get_detector(method_name):
     """Return a detector function by its name."""
 
@@ -294,6 +399,7 @@ def get_detector(method_name):
         "pipeline_a": pipeline_a,
         "pipeline_b": pipeline_b,
         "pipeline_c": pipeline_c,
+        "pipeline_c_multiscale": pipeline_c_multiscale,
         "final": pipeline_c,
     }
 

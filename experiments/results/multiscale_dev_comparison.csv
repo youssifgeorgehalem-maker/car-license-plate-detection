@@ -1,0 +1,11 @@
+subset,images,method,mean_iou_all_gt,mean_iou_matched_only,precision,recall,f1,tp,fp,fn,time_ms_per_image
+validation,61,pipeline_c,0.2453,0.7582,0.3607,0.3235,0.3411,22,39,46,32.85
+validation,61,closing_9x3,0.207,0.741,0.3115,0.2794,0.2946,19,42,49,21.9
+validation,61,closing_17x5,0.2453,0.7582,0.3607,0.3235,0.3411,22,39,46,20.86
+validation,61,closing_25x7,0.1901,0.7603,0.2787,0.25,0.2636,17,44,51,20.24
+validation,61,pipeline_c_multiscale,0.2272,0.7725,0.3279,0.2941,0.3101,20,41,48,69.98
+development_remainder,242,pipeline_c,0.2979,0.7504,0.4315,0.3969,0.4135,104,137,158,29.49
+development_remainder,242,closing_9x3,0.2064,0.7407,0.3029,0.2786,0.2903,73,168,189,19.83
+development_remainder,242,closing_17x5,0.2979,0.7504,0.4315,0.3969,0.4135,104,137,158,19.13
+development_remainder,242,closing_25x7,0.1943,0.7485,0.2833,0.2595,0.2709,68,172,194,18.24
+development_remainder,242,pipeline_c_multiscale,0.231,0.7473,0.3347,0.3092,0.3214,81,161,181,63.99

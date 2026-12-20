@@ -80,6 +80,11 @@ edge map ≫ global (0.206) / adaptive (0.076); closing width 17 optimal
 (9: 0.266, 25: 0.219, with area ranking); scored ranking beats area-only
 (0.399 vs 0.320).
 
+A development-only multi-scale closing experiment (9×3, 17×5, 25×7 with
+candidate pooling) did not improve F1 and increased runtime. The original
+single-scale Pipeline C remains the final/demo pipeline; results are in
+`experiments/results/multiscale_dev_comparison.csv`.
+
 ## 5. Repository structure
 
 ```text

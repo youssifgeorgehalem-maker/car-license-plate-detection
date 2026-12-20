@@ -41,6 +41,7 @@ failure_rows = read_csv(RES / "test_evaluation_failure_analysis.csv")
 restoration_rows = read_csv(RES / "restoration_study.csv")
 frequency_rows = read_csv(RES / "frequency_study.csv")
 robustness_rows = read_csv(RES / "robustness_study.csv")
+multiscale_rows = read_csv(RES / "multiscale_dev_comparison.csv")
 with open(ROOT / "experiments" / "experiment_log.csv", newline="") as file:
     log_rows = list(csv.DictReader(file))
 
@@ -410,6 +411,35 @@ story.append(P(
     "exactly one factor; the bold-free plain reading is that morphology "
     "grouping and direction-specific edges carry the result, while "
     "intensity enhancement and hole filling do not.", caption))
+story.append(P("Multi-scale closing candidate-pooling experiment", heading2))
+multiscale_tbl = []
+for subset_name, subset_label in [
+        ("validation", "Fixed dev validation (61 images)"),
+        ("development_remainder", "Dev remainder (242 images)")]:
+    for method_name, method_label in [
+            ("pipeline_c", "Pipeline C (17×5)"),
+            ("pipeline_c_multiscale", "Pooled 9×3 / 17×5 / 25×7")]:
+        result = next(r for r in multiscale_rows
+                      if r["subset"] == subset_name and r["method"] == method_name)
+        multiscale_tbl.append([
+            subset_label, method_label, result["f1"], result["precision"],
+            result["recall"], result["mean_iou_all_gt"],
+            result["time_ms_per_image"]])
+story.append(styled_table(
+    ["Dev subset", "Method", "F1", "P", "R", "IoU", "ms/img"],
+    multiscale_tbl,
+    widths=[43 * mm, 41 * mm, 14 * mm, 14 * mm, 14 * mm, 18 * mm, 18 * mm]))
+story.append(P(
+    "Table 9 — The fixed validation subset was selected by seed 28104 from "
+    "the existing development split before this experiment; the original "
+    "test split was not loaded. Candidate pooling with score ranking and "
+    "IoU-0.5 suppression reduced F1 from 0.341 to 0.310 on validation and "
+    "from 0.414 to 0.321 on the development remainder, while increasing "
+    "runtime from about 20–33 to 64–70 ms/image. The multi-scale variant "
+    "was not promoted; Pipeline C remains the frozen final pipeline. Full "
+    "summary and per-image results: "
+    "<i>experiments/results/multiscale_dev_comparison.csv</i> and "
+    "<i>multiscale_dev_per_image.csv</i>.", caption))
 story.append(P("Restoration study (20 dev images, seed 42; PSNR in dB, best per noise in bold)", heading2))
 rest_rows_tbl = []
 for noise, label in [("gaussian", "Gaussian σ=15"),
@@ -579,7 +609,7 @@ story.append(styled_table(
         ["<b>Total final pipeline</b>", "<b>≈20</b>", "≈2.6 s for the 130-image test set"],
     ], widths=[62 * mm, 38 * mm, 50 * mm]))
 story.append(P(
-    "Table 9 — Per-stage processing time. The whole test set (130 images) "
+    "Table 10 — Per-stage processing time. The whole test set (130 images) "
     "takes seconds, satisfying the Colab-CPU feasibility requirement by "
     "two orders of magnitude; no speed optimisation was needed, so no "
     "bonus is claimed for it. The frozen config, evaluation script and "
