@@ -372,8 +372,10 @@ story.append(P("4&nbsp;&nbsp;Experiments and Ablation Studies", heading1))
 story.append(P(
     "All tuning used the 303-image development set with a fixed reference "
     "configuration, changing one factor at a time; every run is logged in "
-    "<i>experiments/experiment_log.csv</i> (author, parameters, seed, "
-    "ms/image, IoU/P/R/F1). Headline one-factor results (F1): threshold on "
+    "<i>experiments/experiment_log.csv</i>. Detection rows include author, "
+    "parameters, seed, timing and IoU/P/R/F1; restoration/frequency rows "
+    "include author, parameters, seed and PSNR/MSE (timing was not recorded "
+    "for those earlier runs). Headline one-factor results (F1): threshold on "
     "the edge map — Otsu 0.320 &gt; global 0.206 &gt; adaptive 0.076 "
     "(area-ranking reference); closing width 9/17/25 → 0.266/0.320/0.219 "
     "(9 under-merges letters, 25 swallows surroundings — over-merging visible "
