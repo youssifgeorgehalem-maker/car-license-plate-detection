@@ -83,7 +83,7 @@ LOG_PATH = REPO_ROOT / "experiments" / "experiment_log.csv"
 LOG_COLUMNS = [
     "run_id", "date", "author", "pipeline", "stage", "method", "parameters",
     "seed", "images", "time_per_image_ms", "mean_iou", "precision",
-    "recall", "f1", "tp", "fp", "fn",
+    "recall", "f1", "tp", "fp", "fn", "psnr", "mse",
 ]
 
 
@@ -145,6 +145,34 @@ def detection_row(run_number, author, pipeline_name, stage, method,
         "tp": summary["true_positives"],
         "fp": summary["false_positives"],
         "fn": summary["false_negatives"],
+        "psnr": "",
+        "mse": "",
+    }
+
+
+def quality_row(run_number, stage, method, parameters, images, seed,
+                mean_psnr, mean_mse, time_per_image_ms=""):
+    """Represent an image-quality run in the shared log without detection metrics."""
+    return {
+        "run_id": f"X-{run_number:03d}",
+        "date": date.today().isoformat(),
+        "author": "Nader",
+        "pipeline": "restoration/frequency",
+        "stage": stage,
+        "method": method,
+        "parameters": json.dumps(parameters, sort_keys=True, default=str),
+        "seed": seed,
+        "images": images,
+        "time_per_image_ms": time_per_image_ms,
+        "mean_iou": "",
+        "precision": "",
+        "recall": "",
+        "f1": "",
+        "tp": "",
+        "fp": "",
+        "fn": "",
+        "psnr": mean_psnr,
+        "mse": mean_mse,
     }
 
 
@@ -249,7 +277,7 @@ def study_ranking(records, run_number):
     return run_number
 
 
-def study_restoration(records):
+def study_restoration(records, run_number):
     # Dev-only subset (first 20 dev records in split order).
     subset = records[:20]
     noises = {
@@ -282,6 +310,7 @@ def study_restoration(records):
     }
 
     rows = []
+    log_rows = []
     for noise_name, noise_fn in noises.items():
         noisy_images = [
             (record["image_name"], to_grayscale(record["image"]))
@@ -298,14 +327,20 @@ def study_restoration(records):
                 to_grayscale(record["image"]), noisy)
             mses.append(metrics["MSE"])
             psnrs.append(metrics["PSNR"])
-        rows.append({
+        row = {
             "noise": noise_name, "filter": "none (noisy input)",
             "kernel_size": 0, "images": len(subset),
             "mean_mse": round(float(np.mean(mses)), 3),
             "mean_psnr": round(float(np.mean(psnrs)), 3),
             "std_psnr": round(float(np.std(psnrs)), 3),
             "seed": SEED,
-        })
+        }
+        rows.append(row)
+        log_rows.append(quality_row(
+            run_number, "restoration", "none (noisy input)",
+            {"noise": noise_name, "kernel_size": 0}, len(subset), SEED,
+            row["mean_psnr"], row["mean_mse"]))
+        run_number += 1
         print(f"{noise_name:<18} none            PSNR "
               f"{np.mean(psnrs):.2f} dB")
 
@@ -320,25 +355,35 @@ def study_restoration(records):
                         to_grayscale(record["image"]), restored)
                     mses.append(metrics["MSE"])
                     psnrs.append(metrics["PSNR"])
-                rows.append({
+                elapsed_ms = 1000 * (time.perf_counter() - start) / len(subset)
+                row = {
                     "noise": noise_name, "filter": filter_name,
                     "kernel_size": kernel_size, "images": len(subset),
                     "mean_mse": round(float(np.mean(mses)), 3),
                     "mean_psnr": round(float(np.mean(psnrs)), 3),
                     "std_psnr": round(float(np.std(psnrs)), 3),
                     "seed": SEED,
-                })
+                }
+                rows.append(row)
+                log_rows.append(quality_row(
+                    run_number, "restoration", filter_name,
+                    {"noise": noise_name, "kernel_size": kernel_size},
+                    len(subset), SEED, row["mean_psnr"], row["mean_mse"],
+                    round(elapsed_ms, 2)))
+                run_number += 1
                 print(f"{noise_name:<18} {filter_name:<18} k={kernel_size} "
                       f"PSNR {np.mean(psnrs):.2f} dB "
                       f"({time.perf_counter() - start:.1f}s)")
 
     save_csv(rows, "restoration_study.csv")
+    append_rows(log_rows)
     return rows
 
 
-def study_frequency(records):
+def study_frequency(records, run_number):
     subset = records[:20]
     rows = []
+    log_rows = []
     converters = {
         "noisy_input": lambda img: img,
         "spatial_gaussian3": lambda img: cv2.GaussianBlur(img, (3, 3), 0),
@@ -360,21 +405,29 @@ def study_frequency(records):
 
     for name, func in converters.items():
         mses, psnrs = [], []
+        start = time.perf_counter()
         for gray, noisy in pairs:
             restored = func(noisy)
             metrics = compare_restoration(gray, restored)
             mses.append(metrics["MSE"])
             psnrs.append(metrics["PSNR"])
-        rows.append({
+        elapsed_ms = 1000 * (time.perf_counter() - start) / len(subset)
+        row = {
             "method": name, "images": len(subset),
             "mean_mse": round(float(np.mean(mses)), 3),
             "mean_psnr": round(float(np.mean(psnrs)), 3),
             "std_psnr": round(float(np.std(psnrs)), 3),
             "seed": SEED,
-        })
+        }
+        rows.append(row)
+        log_rows.append(quality_row(
+            run_number, "frequency", name, {"method": name}, len(subset),
+            SEED, row["mean_psnr"], row["mean_mse"], round(elapsed_ms, 2)))
+        run_number += 1
         print(f"{name:<26} PSNR {np.mean(psnrs):.2f} dB")
 
     save_csv(rows, "frequency_study.csv")
+    append_rows(log_rows)
     return rows
 
 
@@ -433,6 +486,8 @@ def main():
         print(f"\n=== study: {name} ===")
         func = STUDIES[name]
         if name in ("pipelines", "smoothing", "enhancement", "ranking"):
+            run_number = func(records, run_number)
+        elif name in ("restoration", "frequency"):
             run_number = func(records, run_number)
         else:
             func(records)

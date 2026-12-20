@@ -30,6 +30,11 @@
 
 
 ## Important Notes
-- The 130 test images must remain unused until final evaluation.
-- Advanced pipelines A, B and C are implemented but not yet evaluated.
-- Mean IoU is calculated over matched detections only.
+- The 130 test images were kept untouched for all tuning and evaluated
+  exactly once, after the final configuration was frozen
+  (`experiments/results/test_evaluation_summary.csv`).
+- Advanced pipelines A, B and C are implemented, tuned on the
+  development set, and recorded in `experiments/experiment_log.csv`.
+- Primary Mean IoU definition: all-GT denominator (unmatched GT boxes
+  count 0), computed by `src/evaluate.py`. Matched-only mean IoU is
+  reported secondarily and always labelled as such.

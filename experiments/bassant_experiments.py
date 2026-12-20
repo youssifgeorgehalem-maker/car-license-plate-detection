@@ -136,7 +136,7 @@ STUDIES = {
 LOG_COLUMNS = [
     "run_id", "date", "author", "pipeline", "stage", "method", "parameters",
     "seed", "images", "time_per_image_ms", "mean_iou", "precision",
-    "recall", "f1", "tp", "fp", "fn",
+    "recall", "f1", "tp", "fp", "fn", "psnr", "mse",
 ]
 
 
@@ -284,6 +284,8 @@ def run_one(records, stage, method, config, run_id):
         "tp": summary["true_positives"],
         "fp": summary["false_positives"],
         "fn": summary["false_negatives"],
+        "psnr": "",
+        "mse": "",
     }
 
 
