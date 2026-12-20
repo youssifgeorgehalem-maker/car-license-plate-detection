@@ -1,8 +1,13 @@
 
 import argparse
 import os
+import sys
+import time
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from src.data import (
+    load_image,
     load_dataset_split,
     get_dataset_records
 )
@@ -118,7 +123,22 @@ def main():
         default="dataset_split.json"
     )
 
+    parser.add_argument(
+        "--image",
+        default=None,
+        help="Optional path to a single raw image for inference."
+    )
+
     args = parser.parse_args()
+
+    if args.image:
+        image = load_image(args.image)
+        detector = get_detector(args.method)
+        t0 = time.perf_counter()
+        boxes = detector(image)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        print(f"Method: {args.method} | Time: {elapsed_ms:.2f} ms | Boxes: {boxes}")
+        return
 
     run_experiment(
         method_name=args.method,

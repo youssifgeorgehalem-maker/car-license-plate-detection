@@ -1,0 +1,11 @@
+run_id,date,author,pipeline,stage,method,parameters,seed,time_sec,mean_iou,precision,recall
+run_001,2026-12-12,Kiro,baseline1,full,baseline1,default,42,0.359,0.3468,0.0451,0.4606
+run_002,2026-12-12,Kiro,baseline2,full,baseline2,default,42,0.361,0.3004,0.0461,0.4030
+run_003,2026-12-12,Kiro,pipeline_a,full,pipeline_a,default,42,0.885,0.2623,0.0212,0.3455
+run_004,2026-12-12,Kiro,pipeline_b,full,pipeline_b,default,42,0.796,0.1682,0.0306,0.2455
+run_005,2026-12-12,Kiro,pipeline_c,full,pipeline_c,default,42,0.332,0.2012,0.0524,0.2727
+run_001,2026-12-12,Kiro,baseline1,full,baseline1,default,42,0.273,0.3468,0.0451,0.4606
+run_002,2026-12-12,Kiro,baseline2,full,baseline2,default,42,0.189,0.3004,0.0461,0.4030
+run_003,2026-12-12,Kiro,pipeline_a,full,pipeline_a,default,42,0.410,0.2623,0.0212,0.3455
+run_004,2026-12-12,Kiro,pipeline_b,full,pipeline_b,default,42,0.479,0.1682,0.0306,0.2455
+run_005,2026-12-12,Kiro,pipeline_c,full,pipeline_c,default,42,0.180,0.2012,0.0524,0.2727
