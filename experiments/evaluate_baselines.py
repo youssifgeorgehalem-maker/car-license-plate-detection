@@ -1,192 +1,86 @@
+"""
+Evaluate Baseline 1 and Baseline 2 on the DEVELOPMENT set.
 
+Uses the single matching/metric implementation in src/evaluate.py.
+MeanIoU_GTallGT is the project primary definition (unmatched GT boxes
+count 0); MeanIoU_matchedOnly is reported alongside for transparency
+(it answers "when we do find the plate, how tight is the box?").
+
+Run from the repository root:
+    python experiments/evaluate_baselines.py
+"""
+
+import csv
 import os
 import sys
-import csv
 
 sys.path.insert(
-    0,
-    os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-)
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.data import get_sample, load_dataset_split
+from src.data import get_dataset_records, load_dataset_split  # noqa: E402
+from src.evaluate import calculate_detection_summary, evaluate_dataset  # noqa: E402
 from src.pipeline import (
-    baseline_global_threshold,
-    baseline_otsu_opening
+    baseline_global_threshold,  # noqa: E402
+    baseline_otsu_opening,
 )
-from src.metrics import calculate_iou
-
-
-IOU_THRESHOLD = 0.5
-
-def match_boxes(ground_truth, predictions):
-    """
-    Match predictions to ground-truth boxes using
-    greedy one-to-one matching.
-    """
-    pairs = []
-
-    for gt_index, gt in enumerate(ground_truth):
-        for pred_index, pred in enumerate(predictions):
-            iou = calculate_iou(gt, pred)
-            pairs.append((iou, gt_index, pred_index))
-
-    pairs.sort(reverse=True)
-
-    matched_gt = set()
-    matched_predictions = set()
-    matched_ious = []
-
-    for iou, gt_index, pred_index in pairs:
-        if iou < IOU_THRESHOLD:
-            break
-
-        if gt_index in matched_gt:
-            continue
-
-        if pred_index in matched_predictions:
-            continue
-
-        matched_gt.add(gt_index)
-        matched_predictions.add(pred_index)
-        matched_ious.append(iou)
-
-    true_positives = len(matched_ious)
-    false_positives = len(predictions) - true_positives
-    false_negatives = len(ground_truth) - true_positives
-
-    return true_positives, false_positives, false_negatives, matched_ious
-
-
-def evaluate_method(image_names, images_dir, annotations_dir, method):
-    total_tp = 0
-    total_fp = 0
-    total_fn = 0
-    all_ious = []
-
-    for index, image_name in enumerate(image_names, start=1):
-
-        sample = get_sample(
-            image_name,
-            images_dir,
-            annotations_dir
-        )
-
-        image = sample["image"]
-        ground_truth = sample["boxes"]
-
-        predictions = method(image)
-
-        tp, fp, fn, ious = match_boxes(
-            ground_truth,
-            predictions
-        )
-
-        total_tp += tp
-        total_fp += fp
-        total_fn += fn
-        all_ious.extend(ious)
-
-        if index % 50 == 0:
-            print(f"Processed {index}/{len(image_names)} images")
-
-    precision = (
-        total_tp / (total_tp + total_fp)
-        if total_tp + total_fp > 0 else 0.0
-    )
-
-    recall = (
-        total_tp / (total_tp + total_fn)
-        if total_tp + total_fn > 0 else 0.0
-    )
-
-    f1 = (
-        2 * precision * recall / (precision + recall)
-        if precision + recall > 0 else 0.0
-    )
-
-    mean_iou = (
-        sum(all_ious) / len(all_ious)
-        if all_ious else 0.0
-    )
-
-    return {
-        "TP": total_tp,
-        "FP": total_fp,
-        "FN": total_fn,
-        "Precision": precision,
-        "Recall": recall,
-        "F1": f1,
-        "Mean_IoU": mean_iou
-    }
 
 
 def main():
     project_dir = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..")
-    )
-
+        os.path.join(os.path.dirname(__file__), ".."))
     images_dir = os.path.join(project_dir, "data", "images")
     annotations_dir = os.path.join(project_dir, "data", "annotations")
     split_path = os.path.join(project_dir, "dataset_split.json")
 
     development_images, test_images = load_dataset_split(split_path)
-
     print("Development images:", len(development_images))
     print("Test images reserved for final evaluation:", len(test_images))
 
+    records = get_dataset_records(
+        development_images, images_dir, annotations_dir)
+
     methods = {
         "Global Threshold 127": baseline_global_threshold,
-        "Otsu + 3x3 Opening": baseline_otsu_opening
+        "Otsu + 3x3 Opening": baseline_otsu_opening,
     }
 
-    results = {}
-
+    rows = []
     for method_name, method in methods.items():
-        print("\nEvaluating:", method_name)
-
-        results[method_name] = evaluate_method(
-            development_images,
-            images_dir,
-            annotations_dir,
-            method
+        results = evaluate_dataset(records, method, iou_threshold=0.5)
+        summary = calculate_detection_summary(results)
+        precision, recall = summary["precision"], summary["recall"]
+        f1 = (
+            2 * precision * recall / (precision + recall)
+            if precision + recall else 0.0
         )
+        matched = [iou for r in results for iou in r["matched_ious"]]
+        matched_iou = sum(matched) / len(matched) if matched else 0.0
 
-    print("\n========== BASELINE RESULTS ==========")
+        print(f"\n{method_name}")
+        print(f"  TP={summary['true_positives']} FP={summary['false_positives']} "
+              f"FN={summary['false_negatives']}")
+        print(f"  Precision={precision:.4f} Recall={recall:.4f} F1={f1:.4f}")
+        print(f"  MeanIoU(all-GT)={summary['mean_iou']:.4f} "
+              f"MeanIoU(matched only)={matched_iou:.4f}")
 
-    for method_name, result in results.items():
-        print("\n", method_name)
-
-        for metric, value in result.items():
-            if isinstance(value, float):
-                print(f"{metric}: {value:.4f}")
-            else:
-                print(f"{metric}: {value}")
+        rows.append({
+            "Method": method_name,
+            "TP": summary["true_positives"],
+            "FP": summary["false_positives"],
+            "FN": summary["false_negatives"],
+            "Precision": round(precision, 4),
+            "Recall": round(recall, 4),
+            "F1": round(f1, 4),
+            "MeanIoU_allGT": round(summary["mean_iou"], 4),
+            "MeanIoU_matchedOnly": round(matched_iou, 4),
+        })
 
     output_path = os.path.join(
-        project_dir,
-        "experiments",
-        "baseline_results.csv"
-    )
-
+        project_dir, "experiments", "baseline_results.csv")
     with open(output_path, "w", newline="") as file:
-        writer = csv.writer(file)
-
-        writer.writerow([
-            "Method", "TP", "FP", "FN",
-            "Precision", "Recall", "F1", "Mean_IoU"
-        ])
-
-        for method_name, result in results.items():
-            writer.writerow([
-                method_name,
-                result["TP"],
-                result["FP"],
-                result["FN"],
-                result["Precision"],
-                result["Recall"],
-                result["F1"],
-                result["Mean_IoU"]
-            ])
+        writer = csv.DictWriter(file, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
 
     print("\nResults saved to:", output_path)
 

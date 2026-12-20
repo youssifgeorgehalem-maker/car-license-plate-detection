@@ -1,0 +1,2 @@
+# Demo-only dependency (install together with the root requirements.txt)
+gradio==6.34.0

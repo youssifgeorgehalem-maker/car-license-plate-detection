@@ -67,9 +67,12 @@ Both methods were evaluated on the 303 development images using IoU threshold 0.
 | Precision | 0.0451 | 0.0461 |
 | Recall | 0.4606 | 0.4030 |
 | F1-score | 0.0822 | 0.0828 |
-| Mean IoU | 0.7530 | 0.7455 |
+| Mean IoU (matched only, secondary) | 0.7530 | 0.7455 |
+| Mean IoU (all-GT, primary) | 0.3468 | 0.3004 |
 
-Mean IoU is calculated over matched detections only.
+Primary Mean IoU uses the all-GT denominator (unmatched GT boxes count
+0) as implemented in `src/evaluate.py`; the matched-only value answers
+"when the plate is found, how tight is the box?" and is always labelled.
 
 ## 7. Implementation
 
@@ -81,7 +84,7 @@ The project is organized into Python modules for:
 - Morphological operations.
 - Detection pipelines and evaluation.
 
-Three additional pipelines (A, B and C) have been implemented but have not yet been evaluated.
+Three additional pipelines (A, B and C) have since been implemented, tuned on the development set, and evaluated (see `experiments/experiment_log.csv` and the final report). The held-out test set was evaluated once, after the final configuration was frozen (`experiments/results/test_evaluation_summary.csv`).
 
 ## 8. Colab Notebook
 
@@ -101,5 +104,5 @@ Three additional pipelines (A, B and C) have been implemented but have not yet b
 - [x] Evaluation metrics implemented and tested
 - [x] First baseline implemented and evaluated
 - [x] Second baseline implemented and evaluated
-- [x] Advanced pipelines evaluated
-- [x] Final test-set evaluation
+- [x] Advanced pipelines evaluated (development set; final results in the report)
+- [x] Final test-set evaluation (single run after freezing; see experiments/results/test_evaluation_summary.csv)

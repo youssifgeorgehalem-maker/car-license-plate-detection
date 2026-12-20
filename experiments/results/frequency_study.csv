@@ -1,0 +1,13 @@
+method,images,mean_mse,mean_psnr,std_psnr,seed
+noisy_input,20,205.134,25.028,0.392,42
+spatial_gaussian3,20,96.142,28.665,1.643,42
+spatial_gaussian5,20,137.711,27.295,2.081,42
+ideal_lpf_d0=10,20,1073.648,18.281,2.012,42
+butterworth_lpf_d0=10,20,929.216,18.904,2.001,42
+gaussian_lpf_d0=10,20,829.958,19.386,1.983,42
+ideal_lpf_d0=30,20,409.89,22.439,1.916,42
+butterworth_lpf_d0=30,20,332.031,23.369,1.935,42
+gaussian_lpf_d0=30,20,285.148,24.033,1.933,42
+ideal_lpf_d0=60,20,187.985,25.802,1.805,42
+butterworth_lpf_d0=60,20,142.397,27.008,1.803,42
+gaussian_lpf_d0=60,20,120.926,27.665,1.68,42

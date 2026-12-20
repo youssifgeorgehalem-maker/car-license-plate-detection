@@ -1,0 +1,5 @@
+gradio==6.34.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+scipy==1.18.1
+PyYAML==6.0.5

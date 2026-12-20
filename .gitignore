@@ -2,7 +2,14 @@
 __pycache__/
 *.py[cod]
 
-# Dataset filess
+# Dataset files
 data/images/
 data/annotations/
+
+# Local environments and editor/tooling artefacts (never commit)
+.venv/
+.github/modernize/
+.pytest_cache/
+.gradio/
+.ipynb_checkpoints/
 

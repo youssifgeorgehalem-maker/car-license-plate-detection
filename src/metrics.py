@@ -26,6 +26,44 @@ def calculate_iou(box1, box2):
     return intersection_area / union_area
 
 
+def iou_matrix_numpy(boxes_a, boxes_b):
+    """
+    Vectorised IoU for every pair of boxes (owner: Youssef, Tech Lead).
+
+    Boxes are (xmin, ymin, xmax, ymax) in zero-based half-open format.
+    Returns an (len(boxes_a), len(boxes_b)) float64 array computed with
+    NumPy broadcasting; entry [i, j] equals calculate_iou(a[i], b[j]),
+    which the tests verify on hand-worked examples.
+    """
+
+    if len(boxes_a) == 0 or len(boxes_b) == 0:
+        return np.zeros((len(boxes_a), len(boxes_b)), dtype=np.float64)
+
+    a = np.asarray(boxes_a, dtype=np.float64)
+    b = np.asarray(boxes_b, dtype=np.float64)
+
+    inter_x1 = np.maximum(a[:, None, 0], b[None, :, 0])
+    inter_y1 = np.maximum(a[:, None, 1], b[None, :, 1])
+    inter_x2 = np.minimum(a[:, None, 2], b[None, :, 2])
+    inter_y2 = np.minimum(a[:, None, 3], b[None, :, 3])
+
+    inter = (
+        np.maximum(0.0, inter_x2 - inter_x1)
+        * np.maximum(0.0, inter_y2 - inter_y1)
+    )
+
+    area_a = np.maximum(0.0, a[:, 2] - a[:, 0]) * np.maximum(
+        0.0, a[:, 3] - a[:, 1]
+    )
+    area_b = np.maximum(0.0, b[:, 2] - b[:, 0]) * np.maximum(
+        0.0, b[:, 3] - b[:, 1]
+    )
+
+    union = area_a[:, None] + area_b[None, :] - inter
+
+    return np.divide(inter, union, out=np.zeros_like(inter), where=union > 0)
+
+
 def calculate_mse(original, processed):
     """Calculate Mean Squared Error."""
 
