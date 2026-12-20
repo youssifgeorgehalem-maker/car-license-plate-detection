@@ -1,4 +1,7 @@
-# Project configuration
+# Project configuration - Car License Plate Detection (CSE281)
+# All final-pipeline parameters below were selected on the DEVELOPMENT
+# set only (see experiments/experiment_log.csv). The test set was used
+# once, after this configuration was frozen.
 
 project:
   name: "Car License Plate Detection"
@@ -10,9 +13,44 @@ dataset:
   random_seed: 42
 
 evaluation:
-  primary_metric: "IoU"
+  primary_metric: "IoU (all-GT denominator, unmatched GT boxes count 0)"
   iou_threshold: 0.5
 
 baselines:
   global_threshold: 127
   otsu_opening_kernel: 3
+
+# Final pipeline (Pipeline C). Keys are read by src/pipeline.py
+# (load_final_config); defaults in code are identical to these values.
+pipeline_c:
+  blur: 5                # Gaussian kernel size (3/5/7 studied)
+  edge: "sobel_x"        # vertical Sobel edges (plates: dense verticals)
+  threshold: "otsu"      # global | otsu | adaptive (all studied)
+  fixed_value: 127
+  block_size: 31
+  c_value: -5
+  se_shape: "rect"       # closing structuring-element shape (rect/ellipse studied)
+  se_width: 17           # closing SE width (9/17/25 studied; 17 optimal)
+  se_height: 5           # closing SE height (width//4, odd)
+  open_size: 3           # opening SE size
+  fill_holes: true
+  ranking: "score"       # score | area (score = area*fill*aspectG*(0.5+edge density))
+  target_aspect: 3.2     # typical plate aspect ratio (dev GT ~98x35 px)
+  aspect_sigma: 0.6
+  edge_weight: 0.5
+  top_k: 1               # keep single best candidate (one plate per photo norm)
+
+pipeline_a:
+  threshold_value: 50    # on Sobel gradient magnitude
+
+pipeline_b:
+  blur: 5
+  edge: "sobel_x"        # direction-specific; LoG compared and rejected on dev
+  threshold: "otsu"      # applied to the edge map
+  closing_width: 9       # edge-linking closing
+  closing_height: 3
+
+noise_robustness:
+  types: ["gaussian", "salt_and_pepper"]
+  levels: [0.02, 0.05, 0.10]
+  seeds: [1, 2, 3]

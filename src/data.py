@@ -7,7 +7,13 @@ import xml.etree.ElementTree as ET
 
 
 def load_image(image_path):
-    """Load an image using OpenCV."""
+    """
+    Canonical raw loader for the whole project.
+
+    Returns a uint8 BGR image. Every other stage must obtain images
+    through this function (or load_grayscale below); no stage reloads
+    files its own way.
+    """
 
     image = cv2.imread(image_path)
 
@@ -15,6 +21,26 @@ def load_image(image_path):
         raise FileNotFoundError(f"Could not load image: {image_path}")
 
     return image
+
+
+def load_grayscale(image_path, resize=None):
+    """
+    Canonical grayscale loader: BGR -> grayscale, fixed to uint8 0-255.
+
+    resize: optional (width, height) applied with INTER_AREA shrinking
+    (or INTER_LINEAR enlarging). Returns a 2D uint8 array.
+    """
+
+    gray = cv2.cvtColor(load_image(image_path), cv2.COLOR_BGR2GRAY)
+
+    gray = np.clip(gray, 0, 255).astype(np.uint8)
+
+    if resize is not None:
+        width, height = resize
+        interp = cv2.INTER_AREA if width < gray.shape[1] else cv2.INTER_LINEAR
+        gray = cv2.resize(gray, (width, height), interpolation=interp)
+
+    return gray
 
 
 def load_annotation(xml_path):

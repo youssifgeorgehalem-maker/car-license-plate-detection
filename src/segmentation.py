@@ -346,3 +346,71 @@ def apply_threshold(image, method="otsu", fixed_value=127,
         )
 
     raise ValueError(f"Unknown threshold method: {method}")
+
+
+# --------------------------------------------------------------------------
+# NumPy implementations with ZERO padding (owner: Kerillos, Data/Baselines)
+# Deliberately different border handling from Bassent's reflect-padded
+# versions above: outside the image counts as 0. Verified against OpenCV
+# with BORDER_CONSTANT in experiments/kiro_examples.py.
+# --------------------------------------------------------------------------
+
+def convolve2d_zero_padding_numpy(image, kernel):
+    """
+    2D correlation in NumPy with zero padding (owner: Kerillos).
+
+    Output size follows (N - F + 2P) / S + 1 with S = 1 and P = F // 2,
+    so the output has the same size as the input.
+    """
+
+    image = np.asarray(image)
+    kernel = np.asarray(kernel, dtype=np.float64)
+
+    if image.ndim != 2 or kernel.ndim != 2:
+        raise ValueError("image and kernel must be 2D")
+
+    pad_h, pad_w = kernel.shape[0] // 2, kernel.shape[1] // 2
+    padded = np.pad(
+        image.astype(np.float64),
+        ((pad_h, pad_h), (pad_w, pad_w)),
+        mode="constant",
+    )
+
+    output = np.zeros(image.shape, dtype=np.float64)
+    for row in range(image.shape[0]):
+        for col in range(image.shape[1]):
+            window = padded[row:row + kernel.shape[0],
+                            col:col + kernel.shape[1]]
+            output[row, col] = np.sum(window * kernel)
+
+    return output
+
+
+def erosion_zero_padding_numpy(binary, kernel_size=3):
+    """
+    Binary erosion in NumPy with zero padding (owner: Kerillos).
+
+    A pixel stays foreground only if every pixel under the square
+    structuring element is foreground; outside counts as background.
+    """
+
+    if kernel_size % 2 == 0:
+        raise ValueError("kernel_size must be odd")
+
+    binary = np.asarray(binary)
+    pad = kernel_size // 2
+    padded = np.pad(
+        binary > 0,
+        ((pad, pad), (pad, pad)),
+        mode="constant",
+        constant_values=False,
+    )
+
+    output = np.zeros(binary.shape, dtype=np.uint8)
+    for row in range(binary.shape[0]):
+        for col in range(binary.shape[1]):
+            window = padded[row:row + kernel_size, col:col + kernel_size]
+            if np.all(window):
+                output[row, col] = 255
+
+    return output

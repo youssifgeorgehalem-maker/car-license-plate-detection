@@ -1,3 +1,7 @@
+import cv2
+import numpy as np
+
+
 def _as_gray_uint8(image):
     """Return a grayscale uint8 image from a grayscale or BGR input."""
     if image is None:
@@ -180,7 +184,7 @@ def gaussian_smoothing(gray, kernel_size=5, sigma=0):
         gray,
         (kernel_size, kernel_size),
         sigmaX=sigma,
-        borderType=cv2.BORDER_REFLECT
+        borderType=cv2.BORDER_REFLECT_101
     )
 
 
@@ -193,16 +197,25 @@ def mean_smoothing(gray, kernel_size=3):
         gray,
         -1,
         kernel,
-        borderType=cv2.BORDER_REFLECT
+        borderType=cv2.BORDER_REFLECT_101
     )
 
 
 def median_smoothing(gray, kernel_size=3):
-    """Apply median smoothing using OpenCV."""
+    """
+    Apply median smoothing using OpenCV.
+
+    The image is reflect-padded first so the border handling is identical
+    to the NumPy sliding-window version (cv2.medianBlur itself always
+    replicates border pixels).
+    """
     gray = _as_gray_uint8(gray)
     if kernel_size < 3 or kernel_size % 2 == 0:
         raise ValueError("median kernel_size must be odd and at least 3")
-    return cv2.medianBlur(gray, kernel_size)
+    pad = kernel_size // 2
+    padded = np.pad(gray, pad, mode="reflect")
+    filtered = cv2.medianBlur(padded, kernel_size)
+    return filtered[pad:-pad, pad:-pad]
 
 
 # ---------------------------------------------------------------------------
@@ -230,7 +243,7 @@ def laplacian_sharpen(gray, amount=1.0):
         gray,
         cv2.CV_32F,
         ksize=1,
-        borderType=cv2.BORDER_REFLECT
+        borderType=cv2.BORDER_REFLECT_101
     )
     sharpened = gray.astype(np.float32) + amount * laplacian
     return np.clip(np.rint(sharpened), 0, 255).astype(np.uint8)
@@ -241,11 +254,11 @@ def gradient_sharpen(gray, amount=1.0):
     gray = _as_gray_uint8(gray)
     gx = cv2.Sobel(
         gray, cv2.CV_32F, 1, 0, ksize=3,
-        borderType=cv2.BORDER_REFLECT
+        borderType=cv2.BORDER_REFLECT_101
     )
     gy = cv2.Sobel(
         gray, cv2.CV_32F, 0, 1, ksize=3,
-        borderType=cv2.BORDER_REFLECT
+        borderType=cv2.BORDER_REFLECT_101
     )
     magnitude = cv2.magnitude(gx, gy)
     sharpened = gray.astype(np.float32) + amount * magnitude

@@ -340,16 +340,23 @@ def gaussian_denoising(image, kernel_size=5, sigma=0):
 
 
 def median_denoising(image, kernel_size=3):
-    """Median filtering using OpenCV."""
+    """
+    Median filtering using OpenCV.
+
+    Reflect-padding first makes the border handling identical to the
+    NumPy sliding-window version (cv2.medianBlur itself replicates
+    border pixels).
+    """
 
     image = _validate_image(image)
 
     _validate_kernel(kernel_size, minimum=3)
 
-    return cv2.medianBlur(
-        image,
-        kernel_size
-    )
+    pad = kernel_size // 2
+    padded = np.pad(image, pad, mode="reflect")
+    filtered = cv2.medianBlur(padded, kernel_size)
+
+    return filtered[pad:-pad, pad:-pad]
 
 
 def mean_denoising(image, kernel_size=3):

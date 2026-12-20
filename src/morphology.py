@@ -236,6 +236,72 @@ def select_top_candidates(components, count=1, key="area"):
     return [component["box"] for component in ranked[:count]]
 
 
+def rank_plate_candidates(
+    components,
+    edge_map=None,
+    target_aspect=3.2,
+    aspect_sigma=0.6,
+    edge_weight=0.5,
+):
+    """
+    Rank plate candidates with a vectorised NumPy score (Youssef).
+
+        score = area * fill_ratio * aspect_gaussian
+                * (edge_weight + edge_density)
+
+    fill_ratio = area / (width * height); aspect_gaussian =
+    exp(-(log(aspect / target_aspect))^2 / (2 * aspect_sigma^2)) with
+    aspect = width / height (dev-set ground-truth plates average about
+    98x35 px, aspect ~2.8-3.2); edge_density = mean edge response inside
+    the box (plates contain dense character edges). Ranking by raw area
+    alone was the largest dev-set failure mode (58/303 images had the
+    correct plate among the candidates but a larger non-plate blob won),
+    so area is kept but shape/edge evidence can outvote it.
+
+    Returns copies of the component dicts sorted by descending score,
+    each with a "score" entry added.
+    """
+
+    if not components:
+        return []
+
+    areas = np.array([c["area"] for c in components], dtype=np.float64)
+    widths = np.array([c["width"] for c in components], dtype=np.float64)
+    heights = np.array([c["height"] for c in components], dtype=np.float64)
+
+    aspects = widths / np.maximum(heights, 1.0)
+    fill_ratios = areas / np.maximum(widths * heights, 1.0)
+
+    aspect_gaussian = np.exp(
+        -((np.log(aspects / target_aspect)) ** 2) / (2.0 * aspect_sigma ** 2)
+    )
+
+    if edge_map is not None:
+        edge_densities = np.array([
+            float(edge_map[c["box"][1]:c["box"][3],
+                           c["box"][0]:c["box"][2]].mean()) / 255.0
+            if c["height"] > 0 and c["width"] > 0 else 0.0
+            for c in components
+        ])
+    else:
+        edge_densities = np.zeros(len(components), dtype=np.float64)
+
+    scores = (
+        areas * fill_ratios * aspect_gaussian
+        * (edge_weight + edge_densities)
+    )
+
+    ranked = []
+    for component, score in zip(components, scores):
+        ranked_component = dict(component)
+        ranked_component["score"] = float(score)
+        ranked.append(ranked_component)
+
+    ranked.sort(key=lambda c: c["score"], reverse=True)
+
+    return ranked
+
+
 # --------------------------------------------------------------------------
 # NumPy implementations (written by us, checked against OpenCV / SciPy)
 # --------------------------------------------------------------------------
