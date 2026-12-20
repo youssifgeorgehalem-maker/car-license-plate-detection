@@ -10,5 +10,6 @@ data/annotations/
 .venv/
 .github/modernize/
 .pytest_cache/
+.gradio/
 .ipynb_checkpoints/
 

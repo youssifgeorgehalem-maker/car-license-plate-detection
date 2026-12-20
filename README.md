@@ -106,7 +106,6 @@ src/
 experiments/         experiment_log.csv, studies, results/, figures/
 app/                 Gradio demo (app/app.py)
 tests/               pytest: metrics + NumPy-vs-library checks (synthetic data)
-report/              report PDF + slides
 docs/                milestone 1/2 documents, checklist
 dataset_split.json   fixed 303/130 split (seed 42)
 ```
@@ -195,7 +194,6 @@ the specification for teams of five or fewer.)
 
 - `docs/milestone_1.md` — proposal, dataset, metric, roles
 - `docs/milestone_2.md` — dataset analysis, split, baseline results
-- `report/` — final technical report (PDF) and slides
-- AI-assistant use is declared in the report (Sec. 9/10).
+- AI-assisted development is declared in the final submission materials.
 
 **Course:** CSE281 Digital Image Processing · Alamein International University
